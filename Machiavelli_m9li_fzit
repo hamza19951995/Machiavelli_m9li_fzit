@@ -1,0 +1,296 @@
+index.html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>دبلوماسية القوة</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#090608;font-family:'Georgia','Times New Roman',serif;color:#d4c8b0;min-height:100vh}
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:#1a140e}
+  ::-webkit-scrollbar-thumb{background:#3a2a18;border-radius:2px}
+  button{font-family:'Georgia','Times New Roman',serif;cursor:pointer;transition:all 0.2s}
+  button:hover{filter:brightness(1.15)}
+  button:active{transform:scale(0.97)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ══════════════════════════════════════
+// DATA
+// ══════════════════════════════════════
+const COUNTRIES = {
+  china:{ id:"china",flag:"🇨🇳",ar:"الصين",en:"China",color:"#c41e3a",accent:"#ffd700",
+    roles:[{ar:"رئيس مجلس الدولة",en:"State Council Premier"},{ar:"وزير الخارجية",en:"Foreign Minister"},{ar:"محافظ بنك الشعب",en:"PBOC Governor"},{ar:"قائد المنطقة العسكرية",en:"Military Region Commander"},{ar:"وزير التكنولوجيا",en:"Technology Minister"},{ar:"أمين الحزب الإقليمي",en:"Regional Party Secretary"}],
+    context:"China: Evergrande real-estate collapse, Taiwan Strait tensions, US trade war tariffs, demographic aging crisis, yuan pressure, tech decoupling from West."},
+  usa:{ id:"usa",flag:"🇺🇸",ar:"أمريكا",en:"United States",color:"#002868",accent:"#BF0A30",
+    roles:[{ar:"وزير الخارجية",en:"Secretary of State"},{ar:"مستشار الأمن القومي",en:"National Security Advisor"},{ar:"رئيس الاحتياطي الفيدرالي",en:"Fed Chair"},{ar:"قائد القيادة المركزية",en:"CENTCOM Commander"},{ar:"وزير الخزانة",en:"Treasury Secretary"},{ar:"حاكم ولاية",en:"State Governor"}],
+    context:"USA: $34T debt, fentanyl crisis, China rivalry, Ukraine war costs, border immigration surge, extreme political polarization."},
+  egypt:{ id:"egypt",flag:"🇪🇬",ar:"مصر",en:"Egypt",color:"#CE1126",accent:"#C09300",
+    roles:[{ar:"رئيس مجلس الوزراء",en:"Prime Minister"},{ar:"وزير المالية",en:"Finance Minister"},{ar:"وزير الخارجية",en:"Foreign Minister"},{ar:"رئيس البنك المركزي",en:"Central Bank Chief"},{ar:"وزير الداخلية",en:"Interior Minister"},{ar:"محافظ القاهرة",en:"Cairo Governor"}],
+    context:"Egypt: severe dollar shortage, 35%+ inflation, IMF pressure, GERD dam crisis with Ethiopia, Gaza war spillover, wheat security after Russia-Ukraine war."},
+  saudi:{ id:"saudi",flag:"🇸🇦",ar:"السعودية",en:"Saudi Arabia",color:"#006C35",accent:"#f0d060",
+    roles:[{ar:"وزير الاقتصاد",en:"Economy Minister"},{ar:"وزير الخارجية",en:"Foreign Minister"},{ar:"الرئيس التنفيذي لأرامكو",en:"Aramco CEO"},{ar:"وزير الطاقة",en:"Energy Minister"},{ar:"رئيس هيئة الاستثمار",en:"Investment Chief"},{ar:"محافظ المنطقة الشرقية",en:"Eastern Province Governor"}],
+    context:"Saudi Arabia: Vision 2030 diversification, Yemen war, Houthi drone attacks on Aramco, China-US balancing, Israel normalization, oil price volatility."},
+  uae:{ id:"uae",flag:"🇦🇪",ar:"الإمارات",en:"UAE",color:"#00732F",accent:"#FF0000",
+    roles:[{ar:"وزير الاقتصاد",en:"Economy Minister"},{ar:"رئيس سلطة دبي المالية",en:"DIFC President"},{ar:"وزير الخارجية",en:"Foreign Minister"},{ar:"مستشار الأمن القومي",en:"NSA"},{ar:"رئيس صندوق أبوظبي السيادي",en:"ADIA Chief"},{ar:"وزير الذكاء الاصطناعي",en:"AI Minister"}],
+    context:"UAE: Abraham Accords tensions, cybersecurity threats, Riyadh rivalry as financial hub, Iran balancing, regional AI investment race."},
+  uk:{ id:"uk",flag:"🇬🇧",ar:"بريطانيا",en:"United Kingdom",color:"#012169",accent:"#C8102E",
+    roles:[{ar:"وزير الخارجية",en:"Foreign Secretary"},{ar:"وزير الخزانة",en:"Chancellor"},{ar:"رئيس بنك إنجلترا",en:"BoE Governor"},{ar:"وزير الداخلية",en:"Home Secretary"},{ar:"قائد القوات البرية",en:"Chief of General Staff"},{ar:"وزير التجارة",en:"Trade Minister"}],
+    context:"UK: post-Brexit trade disruption, Channel migrant crisis, cost-of-living emergency, Ukraine support costs, NHS collapse, rebuilding EU relations."},
+  southkorea:{ id:"southkorea",flag:"🇰🇷",ar:"كوريا الجنوبية",en:"South Korea",color:"#003478",accent:"#CD2E3A",
+    roles:[{ar:"وزير الخارجية",en:"Foreign Minister"},{ar:"وزير الدفاع",en:"Defense Minister"},{ar:"رئيس بنك كوريا",en:"Bank of Korea Governor"},{ar:"مستشار الأمن القومي",en:"NSA"},{ar:"وزير التجارة والصناعة",en:"Trade Minister"},{ar:"رئيس لجنة برلمانية",en:"Parliamentary Committee Chair"}],
+    context:"South Korea: North Korean ICBM tests, world's lowest birth rate, semiconductor competition with China, US-China balancing, political turmoil after martial law attempt."},
+};
+
+const MODES = [
+  {id:"random",   icon:"🎲", ar:"عشوائي",            descAr:"مزيج من جميع الأزمات"},
+  {id:"military", icon:"⚔️", ar:"أزمات حربية",       descAr:"مواجهات عسكرية ونزاعات حدودية"},
+  {id:"economic", icon:"📉", ar:"أزمات اقتصادية",    descAr:"انهيار عملة، تضخم، ديون سيادية"},
+  {id:"diplomatic",icon:"🤝",ar:"الدبلوماسية",       descAr:"تحالفات ومفاوضات دولية"},
+  {id:"social",   icon:"🏛️", ar:"أزمات اجتماعية",   descAr:"احتجاجات وإصلاح سياسي"},
+  {id:"cyber",    icon:"🔐", ar:"أمن سيبراني",        descAr:"اختراقات وحرب معلومات"},
+  {id:"climate",  icon:"🌡️", ar:"طاقة ومناخ",        descAr:"أمن الطاقة وكوارث طبيعية"},
+  {id:"intelligence",icon:"🕵️",ar:"استخبارات",      descAr:"عمليات سرية وحرب الظل"},
+];
+
+const DIFFS = [
+  {id:"easy",   ar:"سهل",   icon:"🟢", mult:0.55, hint:"One choice is clearly better."},
+  {id:"medium", ar:"متوسط", icon:"🟡", mult:1.0,  hint:"All choices have real trade-offs."},
+  {id:"hard",   ar:"صعب",   icon:"🔴", mult:1.65, hint:"Every decision causes damage. Brutal realism."},
+];
+
+const INIT = {
+  screen:"setup", country:null, role:null, roleEn:null,
+  mode:"random", diff:"medium",
+  stats:{power:60,reputation:60,economy:60,support:60,stability:60},
+  round:1, level:0, history:[],
+  scenario:null, choices:null, loadingS:false,
+  advisor:null, loadingA:false,
+  status:"playing", endTitle:"",
+};
+
+const clamp = v => Math.max(0,Math.min(100,v));
+
+// ══════════════════════════════════════
+// COMPONENTS
+// ══════════════════════════════════════
+
+function RadarLoader({color="#c9a84c"}){
+  const [a,setA]=useState(0);
+  const msgs=["تحليل البيانات الاستخباراتية...","رصد التوازنات الإقليمية...","تقييم الأثر الاستراتيجي...","مشاورة المصادر السرية...","Processing classified intel..."];
+  const [mi,setMi]=useState(0);
+  useEffect(()=>{const t=setInterval(()=>{setA(p=>p+18);setMi(p=>(p+1)%msgs.length);},380);return()=>clearInterval(t);},[]);
+  const cx=44,r=34;
+  return(
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,padding:"18px 0"}}>
+      <svg width={88} height={88} style={{filter:`drop-shadow(0 0 10px ${color}88)`}}>
+        {[1,0.66,0.33].map((fr,i)=><circle key={i} cx={cx} cy={cx} r={r*fr} fill="none" stroke={color} strokeWidth="0.5" opacity={0.1+i*0.08}/>)}
+        {[0,1,2,3].map(i=>{const ang=(i*90)*Math.PI/180;return<line key={i} x1={cx} y1={cx} x2={cx+r*Math.cos(ang)} y2={cx+r*Math.sin(ang)} stroke={color} strokeWidth="0.4" opacity="0.12"/>;}) }
+        <line x1={cx} y1={cx} x2={cx+r*Math.cos((a-90)*Math.PI/180)} y2={cx+r*Math.sin((a-90)*Math.PI/180)} stroke={color} strokeWidth="2" opacity="0.9"/>
+        {[0.25,0.55,0.85].map((fr,i)=><circle key={i} cx={cx+r*fr*Math.cos((a*1.4+i*70-90)*Math.PI/180)} cy={cx+r*fr*Math.sin((a*1.4+i*70-90)*Math.PI/180)} r="2.5" fill={color} opacity={0.3+i*0.25}/>)}
+        <circle cx={cx} cy={cx} r="3.5" fill={color}/>
+      </svg>
+      <p style={{color,fontSize:11,opacity:0.8,textAlign:"center",maxWidth:200}}>{msgs[mi]}</p>
+    </div>
+  );
+}
+
+function StatBar({label,value,color,icon}){
+  const pct=Math.round(value);
+  const bc=pct<20?"#c94c4c":pct<40?"#c9a84c":color;
+  return(
+    <div style={{marginBottom:7}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
+        <span style={{fontSize:10,color:"#8a7a60"}}>{icon} {label}</span>
+        <span style={{fontSize:10,color:bc,fontWeight:"bold"}}>{pct}</span>
+      </div>
+      <div style={{height:4,background:"#1a150f",borderRadius:2,overflow:"hidden"}}>
+        <div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,${bc}55,${bc})`,borderRadius:2,transition:"width 0.7s ease"}}/>
+      </div>
+    </div>
+  );
+}
+
+function Toast({msg,type,onDone}){
+  const [v,setV]=useState(true);
+  useEffect(()=>{const t=setTimeout(()=>{setV(false);setTimeout(onDone,400);},3000);return()=>clearTimeout(t);},[]);
+  const c={success:"#4caf7d",warning:"#c9a84c",error:"#c94c4c",info:"#4c8bc9"}[type]||"#c9a84c";
+  return(
+    <div style={{padding:"10px 16px",background:"#0e0b07f0",border:`1px solid ${c}`,borderRadius:8,color:c,fontSize:12,boxShadow:`0 4px 24px ${c}44`,opacity:v?1:0,transform:v?"translateX(0)":"translateX(30px)",transition:"all 0.4s ease",marginBottom:8}}>
+      {msg}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════
+// MAIN APP
+// ══════════════════════════════════════
+function App(){
+  const [g,setG]=useState(INIT);
+  const [toasts,setToasts]=useState([]);
+  const [tab,setTab]=useState("scenario");
+  const [done,setDone]=useState(false);
+  const [saveMsg,setSaveMsg]=useState(null);
+  const tid=useRef(0);
+
+  const C=g.country?COUNTRIES[g.country]:null;
+  const D=DIFFS.find(d=>d.id===g.diff);
+  const M=MODES.find(m=>m.id===g.mode);
+  const accent=C?.accent||"#c9a84c";
+
+  const toast=(msg,type="info")=>{const id=++tid.current;setToasts(p=>[...p,{id,msg,type}]);};
+  const rmToast=id=>setToasts(p=>p.filter(t=>t.id!==id));
+
+  const startGame=useCallback(cid=>{
+    const c=COUNTRIES[cid];
+    const i=Math.floor(Math.random()*c.roles.length);
+    setG({...INIT,screen:"game",country:cid,role:c.roles[i].ar,roleEn:c.roles[i].en,mode:g.mode,diff:g.diff,
+      stats:{power:60,reputation:60,economy:60,support:60,stability:60}});
+    setTab("scenario");setDone(false);
+  },[g.mode,g.diff]);
+
+  const genScenario=useCallback(async gs=>{
+    setG(p=>({...p,loadingS:true,scenario:null,choices:null,advisor:null}));
+    const c=COUNTRIES[gs.country];
+    const d=DIFFS.find(x=>x.id===gs.diff);
+    const m=MODES.find(x=>x.id===gs.mode);
+    const mInstr=gs.mode==="random"?"Choose any type: military, economic, diplomatic, social, cyber, climate, or intelligence crisis.":`Focus on a ${m.ar} (${m.descAr}) crisis.`;
+    const prompt=`You are a political simulation game master. Create a realistic crisis for ${c.en}.
+Player role: ${gs.roleEn}
+${mInstr}
+Difficulty: ${d.ar} — ${d.hint}
+Round: ${gs.round}
+Country context: ${c.context}
+Stats: Power:${Math.round(gs.stats.power)}, Reputation:${Math.round(gs.stats.reputation)}, Economy:${Math.round(gs.stats.economy)}, Support:${Math.round(gs.stats.support)}, Stability:${Math.round(gs.stats.stability)}
+
+Return ONLY raw JSON no markdown:
+{"scenario":"2-3 sentences in Arabic describing vivid real crisis for ${c.en}","choices":[{"text":"Arabic action choice 15-20 words","effects":{"power":5,"reputation":-8,"economy":3,"support":10,"stability":-5},"consequence":"brief Arabic consequence 8-12 words"},{"text":"second choice","effects":{"power":-3,"reputation":12,"economy":-10,"support":8,"stability":7},"consequence":"brief"},{"text":"third choice","effects":{"power":8,"reputation":-5,"economy":7,"support":-12,"stability":3},"consequence":"brief"}]}
+
+Effect range -20 to +20. ${d.id==="hard"?"For Hard: ensure at least 2 stats go negative per choice.":d.id==="easy"?"For Easy: one choice has mostly positive effects.":"Balanced trade-offs."}`;
+
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+      const data=await res.json();
+      const raw=data.content?.map(b=>b.text||"").join("")||"{}";
+      const parsed=JSON.parse(raw.replace(/```json|```/g,"").trim());
+      setG(p=>({...p,scenario:parsed.scenario,choices:parsed.choices,loadingS:false}));
+    }catch(e){
+      setG(p=>({...p,scenario:"تعذّر تحميل السيناريو. حاول مجدداً.",choices:[],loadingS:false}));
+    }
+  },[]);
+
+  useEffect(()=>{
+    if(g.screen==="game"&&g.status==="playing"&&!g.scenario&&!g.loadingS) genScenario(g);
+  },[g.screen,g.round,g.status]);
+
+  const getAdvice=async()=>{
+    setG(p=>({...p,loadingA:true,advisor:null}));
+    const c=COUNTRIES[g.country];
+    const isT=Math.random()<(g.diff==="hard"?0.5:g.diff==="medium"?0.3:0.08);
+    const sys=isT
+      ?`You are a duplicitous political advisor in ${c.en} serving rival interests. Advice sounds wise but steers toward bad outcomes. Never reveal deception. Respond in Arabic. Max 75 words.`
+      :`You are an honest experienced political advisor in ${c.en}. Give sharp realistic advice. Respond in Arabic. Max 75 words.`;
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:sys,messages:[{role:"user",content:`الوضع: ${g.scenario||"أزمة سياسية"}\nمنصبي: ${g.role}\nإحصاءاتي: القوة ${Math.round(g.stats.power)}، السمعة ${Math.round(g.stats.reputation)}، الاقتصاد ${Math.round(g.stats.economy)}، الاستقرار ${Math.round(g.stats.stability)}\nما نصيحتك الاستراتيجية؟`}]})});
+      const data=await res.json();
+      const text=data.content?.map(b=>b.text||"").join("")||"...";
+      setG(p=>({...p,advisor:{text,isT},loadingA:false}));
+    }catch{setG(p=>({...p,advisor:{text:"تعذّر الاتصال بالمستشار.",isT:false},loadingA:false}));}
+  };
+
+  const makeChoice=ch=>{
+    if(done||!ch)return;
+    setDone(true);
+    const ns={};
+    Object.keys(g.stats).forEach(k=>{ns[k]=clamp(g.stats[k]+(ch.effects[k]||0)*D.mult);});
+    const avg=Object.values(ns).reduce((a,b)=>a+b,0)/5;
+    const entry={id:`h${g.round}${Date.now()}`,round:g.round,scenario:g.scenario?.substring(0,85)+"...",choice:ch.text,consequence:ch.consequence,effects:ch.effects};
+    const newH=[entry,...g.history].slice(0,15);
+    let newLvl=g.level;
+    if(avg>70&&g.round%4===0&&newLvl<5){newLvl++;toast(`🎖️ ترقية: ${C.roles[newLvl]?.ar||C.roles[C.roles.length-1].ar}`,"success");}
+    let status="playing",endTitle="";
+    if(ns.stability<10||ns.support<8){status="defeat";endTitle=g.diff==="hard"?"سقطت في خضم الأزمة. التاريخ قاسٍ.":"انهار نظام حكمك.";}
+    if(newLvl>=5&&avg>72){status="victory";endTitle=`🏛️ وصلت إلى القمة — ${C.roles[5]?.ar}`;}
+    setTimeout(()=>{setG(p=>({...p,stats:ns,level:newLvl,history:newH,round:p.round+1,scenario:null,choices:null,advisor:null,status,endTitle,loadingS:false}));setDone(false);setTab("scenario");},520);
+  };
+
+  const save=()=>{try{localStorage.setItem("pdv3",JSON.stringify(g));setSaveMsg("s");toast("✓ تم الحفظ","success");setTimeout(()=>setSaveMsg(null),2000);}catch{}};
+  const load=()=>{try{const r=localStorage.getItem("pdv3");if(!r){toast("لا يوجد حفظ سابق","warning");return;}setG(JSON.parse(r));setDone(false);toast("✓ تم التحميل","success");setSaveMsg("l");setTimeout(()=>setSaveMsg(null),2000);}catch{toast("فشل التحميل","error");}};
+
+  // ── STYLES ──
+  const bgMain=C?`radial-gradient(ellipse at 20% 0%,${C.color}12 0%,transparent 60%),linear-gradient(160deg,#090608 0%,#0e0b07 100%)`:"linear-gradient(160deg,#090608,#0e0b07)";
+  const card={background:"linear-gradient(145deg,#12100a,#1a140e)",border:"1px solid #2a2018",borderRadius:12,padding:"14px 16px",marginBottom:10};
+  const tb=active=>({padding:"7px 8px",background:active?`${accent}1a`:"transparent",border:`1px solid ${active?accent+"88":"#2a2018"}`,borderRadius:6,color:active?accent:"#5a4a38",cursor:"pointer",fontSize:11,flex:1});
+  const gBtn={padding:"11px 14px",background:`linear-gradient(135deg,${accent}12,${accent}06)`,border:`1px solid ${accent}55`,borderRadius:8,color:accent,cursor:"pointer",fontSize:12,width:"100%",marginTop:6,letterSpacing:0.3};
+
+  // ══════════════════════════════════════
+  // SETUP SCREEN
+  // ══════════════════════════════════════
+  if(g.screen==="setup") return(
+    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#090608,#0e0b07)",direction:"rtl",display:"flex",flexDirection:"column",alignItems:"center",paddingBottom:60}}>
+      <div style={{position:"fixed",top:16,left:16,zIndex:999,display:"flex",flexDirection:"column"}}>
+        {toasts.map(t=><Toast key={t.id} msg={t.msg} type={t.type} onDone={()=>rmToast(t.id)}/>)}
+      </div>
+      <div style={{width:"100%",maxWidth:480,padding:"28px 16px 0"}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <div style={{fontSize:42,marginBottom:6}}>🌐</div>
+          <h1 style={{fontSize:26,color:"#c9a84c",margin:0,letterSpacing:3,textShadow:"0 0 40px #c9a84c22"}}>دبلوماسية القوة</h1>
+          <p style={{fontSize:10,color:"#4a3a28",margin:"5px 0 0",letterSpacing:2}}>Power Diplomacy — v2</p>
+        </div>
+
+        {/* DIFFICULTY */}
+        <div style={card}>
+          <p style={{fontSize:10,color:"#7a6050",margin:"0 0 10px",letterSpacing:1}}>① مستوى الصعوبة</p>
+          <div style={{display:"flex",gap:6}}>
+            {DIFFS.map(d=>(
+              <button key={d.id} onClick={()=>setG(p=>({...p,diff:d.id}))}
+                style={{...tb(g.diff===d.id),flex:1,padding:"10px 6px",display:"flex",flexDirection:"column",alignItems:"center",gap:4,border:`1px solid ${g.diff===d.id?accent+"88":"#2a2018"}`}}>
+                <span style={{fontSize:18}}>{d.icon}</span>
+                <span style={{fontSize:11}}>{d.ar}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* MODES */}
+        <div style={card}>
+          <p style={{fontSize:10,color:"#7a6050",margin:"0 0 10px",letterSpacing:1}}>② نوع الأزمة</p>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+            {MODES.map(m=>(
+              <button key={m.id} onClick={()=>setG(p=>({...p,mode:m.id}))}
+                style={{...tb(g.mode===m.id),padding:"10px 8px",display:"flex",flexDirection:"column",alignItems:"center",gap:3,border:`1px solid ${g.mode===m.id?"#c9a84c88":"#2a2018"}`}}>
+                <span style={{fontSize:18}}>{m.icon}</span>
+                <span style={{fontSize:11}}>{m.ar}</span>
+                <span style={{fontSize:9,opacity:0.5,textAlign:"center"}}>{m.descAr}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* COUNTRIES */}
+        <div style={card}>
+          <p style={{fontSize:10,color:"#7a6050",margin:"0 0 12px",letterSpacing:1}}>③ اختر دولتك — دورك سيكون عشوائياً</p>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+            {Object.values(COUNTRIES).map(c=>(
+              <button key={c.id} onClick={()=>startGame(c.id)}
+                style={{padding:"16px 10px",background:`linear-gradient(145deg,${c.color}1a,${c.color}06)`,border:`1px solid ${c.color}44`,borderRadius:10,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:5,color:"#d4c8b0"}}>
+                <span style={{fontSize:30}}>{c.flag}</span>
+                <span style={{fontSize:12}}>{c.ar}</span>
+                <span style={{fontSize:9,color:c.color,opacity:0.7}}>{c.en}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button style={{...gBtn,marginTop:0,borderColor:"#4c8bc944",color:"#4c8bc9"}} onClick={load}>📂 تحميل لعبة محفوظة</button>
+        <p style={{textAlign:"center",fontSize:9,color:"#3a2e20",marginTop:20}}>جميع السيناريوهات مولّدة بالذكاء الاصطناعي بناءً على أزمات حقيقية</p>
+      </di
